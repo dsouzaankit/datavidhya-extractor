@@ -9,8 +9,8 @@
   and <run>_complete_old copies with their indexes, after showing them and asking.
   - Only folders named like a run are considered; .md files lying directly in a <choices> folder are not.
   - A folder is left alone, with the reason, when it holds anything run.ps1 did not write, or a file you changed:
-    one that matches neither a kept copy nor what its raw record gives now. A problem fetched again since, or written
-    by an older version of these scripts, counts as changed too; -IncludeChanged removes those folders as well.
+    one that matches neither a kept copy nor what its raw record gives now. A problem that changed on the site since,
+    or was written by an older version of these scripts, counts too; -IncludeChanged removes those folders as well.
   - The raw records in extraction_script\data are never touched: the next run of the list writes a problem again
     from its record when no folder has it any more.
   - Removed folders go to the Recycle Bin unless -Permanent is given. A drive with no Recycle Bin (network or
@@ -64,13 +64,20 @@ if (-not $WhatIf) { @{ Keep = $Keep } | ConvertTo-Json | Set-Content -LiteralPat
 
 # ---------------------------------------------------------------- what may go
 function Get-Text([string]$File) { [IO.File]::ReadAllText($File).Replace("`r`n", "`n") }
+# Whether $Old holds nothing that $New lacks: the same text, apart from the date saved, or a file that ends where its
+# solution could not be saved then
+function Test-Covered([string]$Old, [string]$New) {
+    $date = '(?m)^- \*\*Saved:\*\* \d{4}-\d\d-\d\d$'
+    $o = $Old -replace $date; $n = $New -replace $date
+    $o -ceq $n -or ($o -match '(?s)^(.+\n)\*Not saved: [^\n]*\*\n$' -and $n.StartsWith($Matches[1], [StringComparison]::Ordinal))
+}
 # The files of a run folder that match neither a kept copy nor what the raw record gives now
 function Get-ChangedFiles($List, [IO.DirectoryInfo]$Run, $Kept) {
     $data = $SectionData[$List.Section]; $check = @()
     foreach ($f in Get-ChildItem -LiteralPath $Run.FullName -Filter *.md -File -Force) {
         $text = Get-Text $f.FullName
         $same = $false
-        foreach ($k in $Kept) { $p = Join-Path $k.FullName $f.Name; if ((Test-Path -LiteralPath $p) -and (Get-Text $p) -ceq $text) { $same = $true; break } }
+        foreach ($k in $Kept) { $p = Join-Path $k.FullName $f.Name; if ((Test-Path -LiteralPath $p) -and (Test-Covered $text (Get-Text $p))) { $same = $true; break } }
         if (-not $same) { $check += [pscustomobject]@{ File = $f; Text = $text; Record = Join-Path $data "$($f.BaseName).json" } }
         foreach ($d in Get-ChildItem -LiteralPath (Join-Path $Run.FullName "$($f.BaseName)_files") -Filter *.drawio -File -Force -ErrorAction SilentlyContinue) {
             $from = @(Join-Path $data $f.BaseName $d.Name) + @($Kept | ForEach-Object { Join-Path $_.FullName "$($f.BaseName)_files" $d.Name }) | Where-Object { Test-Path -LiteralPath $_ }
@@ -92,7 +99,7 @@ function Get-ChangedFiles($List, [IO.DirectoryInfo]$Run, $Kept) {
         }
         foreach ($c in $check) {
             $p = Join-Path $tmp 'md' $c.File.Name
-            if (-not (Test-Path -LiteralPath $p) -or (Get-Text $p) -cne $c.Text) { $c.File.Name }
+            if (-not (Test-Path -LiteralPath $p) -or -not (Test-Covered $c.Text (Get-Text $p))) { $c.File.Name }
         }
     } finally { if (Test-Path -LiteralPath $tmp) { Remove-Item -LiteralPath $tmp -Recurse -Force } }
 }
@@ -122,7 +129,7 @@ foreach ($l in $lists) { Write-Host "  $($l.Label): $($l.Kept.Name -join ', ')" 
 if ($skipped) {
     Write-Host "`nLeft alone:" -ForegroundColor Yellow
     foreach ($x in $skipped) { Write-Host "  $($x.Folder)  - $($x.Reason)" -ForegroundColor Yellow }
-    if (-not $IncludeChanged -and ($skipped.Reason -match 'changed file')) { Write-Host '  (changed: edited by you, or fetched again since; -IncludeChanged removes them too)' -ForegroundColor Yellow }
+    if (-not $IncludeChanged -and ($skipped.Reason -match 'changed file')) { Write-Host '  (changed: edited by you, or different on the site since; -IncludeChanged removes them too)' -ForegroundColor Yellow }
 }
 if (-not $remove) { Write-Host "`nNothing to remove." -ForegroundColor Green; Wait-Close; exit 0 }
 if (-not $Permanent -and (Test-NoBin $OutRoot)) {

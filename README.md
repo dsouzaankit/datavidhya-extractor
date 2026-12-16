@@ -104,7 +104,7 @@ Right-click a script > **Run with PowerShell**. Both show what they would remove
 
 **`cleanup.ps1`** removes old runs. It asks how many of the newest runs to keep in each `<choices>` folder (default 3, then your last answer), and always keeps `<run>_complete`. The older `<run>` and `<run>_complete_old` folders go, with their indexes.
 
-- It leaves a run folder alone, and says why, when it holds a file the scripts did not write, or one that was changed: your notes are kept. A problem fetched again since, or written by an older version of the scripts, also counts as changed. `-IncludeChanged` removes those folders too.
+- It leaves a run folder alone, and says why, when it holds a file the scripts did not write, or one that was changed: your notes are kept. A problem that changed on the site since, or was written by an older version of the scripts, also counts as changed. `-IncludeChanged` removes those folders too.
 - If a list is not complete yet, an old run can hold the only Markdown copy of a problem. It says so; the raw record stays, and the next run of that list writes the problem again. Until then `all_runs.md` marks it "removed by cleanup".
 - Other options: `-Keep <n>`, `-OutRoot <folder>`, `-Permanent`, `-Yes` (do not ask).
 
