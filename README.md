@@ -82,7 +82,7 @@ datavidhya_media\
 - **`<run>_complete`**: written when a run completes the list. If the list grows later, the next run that completes it writes a new one, and the older one is renamed `<run>_complete_old`. Problems given by address get none.
 - **Indexes** list problems by their first topic, with position in the site's list, companies, other topics and a link to the site. `all_runs.md` links each problem to the `_complete` copy, or else its newest run. They are written when a list finishes or is stopped.
 - **Tick boxes** are kept when an index is rewritten. Each file keeps its own: a tick in `all_runs.md` does not show in a run's index. Only a new `_complete` index starts with everything ticked in any of them, so tick in `all_runs.md` or the newest `_complete.md`. Other text you add to an index is lost when it is rewritten.
-- Folders from earlier runs are never written into again, so notes you add there are kept. You can delete any of them; if you delete them all, the next run writes the problems again from the raw records.
+- Folders from earlier runs are never written into again, so notes you add there are kept. You can delete any of them (or use `cleanup.ps1`); if you delete them all, the next run writes the problems again from the raw records.
 - `.md` files lying directly in `easy\`, `medium\` or `hard\` are from before this layout (16 Dec 2026). They are left alone and not counted as saved.
 
 - **Question**, Architecture Design and Data Modeling: scenario or problem, business context, task or requirements, constraints, approach guide, hints, companies, topics
@@ -97,6 +97,27 @@ Press Enter while it runs to stop early (Ctrl+C also works); only the problem in
 All of Coding Problems is about 860 problems, so expect a full run to take a few hours; it can be split over several runs.
 
 If a solution cannot be saved (for example, your plan does not include it), the question is still saved, the file says why the solution is missing, and the run moves on.
+
+## Cleaning up
+
+Right-click a script > **Run with PowerShell**. Both show what they would remove and ask first; add `-WhatIf` to only look. Close `run.ps1` before using them. `K:` and other cloud or network drives have no Recycle Bin: what is removed there cannot be restored.
+
+**`cleanup.ps1`** removes old runs. It asks how many of the newest runs to keep in each `<choices>` folder (default 3, then your last answer), and always keeps `<run>_complete`. The older `<run>` and `<run>_complete_old` folders go, with their indexes.
+
+- It leaves a run folder alone, and says why, when it holds a file the scripts did not write, or one that was changed: your notes are kept. A problem fetched again since, or written by an older version of the scripts, also counts as changed. `-IncludeChanged` removes those folders too.
+- If a list is not complete yet, an old run can hold the only Markdown copy of a problem. It says so; the raw record stays, and the next run of that list writes the problem again. Until then `all_runs.md` marks it "removed by cleanup".
+- Other options: `-Keep <n>`, `-OutRoot <folder>`, `-Permanent`, `-Yes` (do not ask).
+
+**`cleanup_all.ps1`** removes everything, or the parts you pick:
+
+1. **Markdown**: every run folder, complete copies included, and the indexes. Notes typed into saved problems go with them.
+2. **Raw records** (`data\`): every problem has to be fetched from the site again
+3. **Settings**: `config.json` and `cleanup.json`
+4. **Browser profile**: signs you out of the site
+
+Enter at its menu means parts 1 to 3, and Enter at the confirmation deletes; N cancels. From a command line: `-Markdown`, `-Records`, `-Settings`, `-BrowserProfile`, or `-All` for 1 to 3; plus `-RecycleBin`, `-OutRoot <folder>`, `-Yes`.
+
+Neither script touches `.md` files lying directly in `easy\`, `medium\` or `hard\`, other folders of yours, or folders saved with `-OutDir`.
 
 ## Known limits
 
@@ -116,4 +137,8 @@ If a solution cannot be saved (for example, your plan does not include it), the 
 | `config.json` | Your last choices |
 | `page_tools.js` | Reads the question, solution and diagram from the page |
 | `build_markdown.py` | Turns saved records into Markdown, writes the indexes |
+| `cleanup.ps1` | Removes old run folders |
+| `cleanup_all.ps1` | Removes everything, or the parts you pick |
+| `cleanup_common.ps1` | Helpers for the two cleanup scripts |
+| `cleanup.json` | How many runs `cleanup.ps1` kept last time |
 | `data\` | Raw records; in `.gitignore`, do not publish |
