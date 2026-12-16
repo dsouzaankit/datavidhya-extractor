@@ -102,6 +102,8 @@ If a solution cannot be saved (for example, your plan does not include it), the 
 
 - A few Data Modeling problems have no solution on the site (for example `payment-processing-api-platform` and `online-marketplace-two-sided`). The question is saved and the file says so; `-Refresh` checks again.
 - Some small logos (Kafka, Redis, ...) are missing or show as broken icons in `architecture.png`. Boxes, labels and arrows are complete.
+- Some architecture diagrams are broken on the site itself ("Not a diagram file", for example `data-quality-monitoring-system`). When the cause is a setting repeated inside a tag, the script repairs the diagram and saves it. Any other fault is reported as "the architecture diagram did not export"; if it comes back after a second run, open the problem on the site to see the error.
+- Run one copy at a time: two runs share the same Chromium window and take over each other's page.
 - In some `schema.png` files tables overlap: that is how the site lays them out. The walkthrough lists every table in full.
 - The script depends on the site's page layout. If the site changes, expect "question came back empty" or "solution: missing"; the selectors are in `page_tools.js`. Coding Problems are read from the data the page itself loads, not from its layout.
 
